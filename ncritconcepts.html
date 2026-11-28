@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCR IT Concepts | Software Engineering &amp; Tech Academy — Delhi NCR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+          colors: {
+            ink: '#111827',
+            muted: '#4B5563',
+            paper: '#FAF9F6',
+            surface: '#FFFFFF',
+            cobalt: {
+              DEFAULT: '#1D4ED8',
+              dark: '#1E40AF',
+              soft: '#EFF6FF'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #111827;
+    }
+    .grid-bg {
+      background-image: linear-gradient(to right, rgba(17, 24, 39, 0.04) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(17, 24, 39, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cobalt selection:text-white">
+
+  <!-- Top Announcement Strip -->
+  <div class="bg-ink text-white text-xs py-2 px-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <p id="topBannerText" class="font-medium tracking-wide">
+        <span class="text-amber-400 font-semibold">NCR IT Concepts</span> &mdash; Noida Sector 62 &amp; Delhi NCR Engineering Studio &amp; Academy
+      </p>
+      <div class="flex items-center gap-4 font-mono text-[11px] text-gray-300">
+        <a href="mailto:jatindixit2454@gmail.com" class="hover:text-white underline underline-offset-2">jatindixit2454@gmail.com</a>
+        <span>&bull;</span>
+        <button id="adminNavTrigger" onclick="openAdminGate()" class="text-amber-300 hover:text-amber-200 font-semibold cursor-pointer">
+          Admin Login
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard Workspace (Visible ONLY when jatindixit2454@gmail.com is authenticated) -->
+  <section id="adminWorkspace" class="hidden bg-white border-b-2 border-cobalt shadow-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-gray-200">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-mono font-bold">VERIFIED ADMIN</span>
+            <span id="adminEmailLabel" class="text-xs font-mono text-gray-600">jatindixit2454@gmail.com</span>
+          </div>
+          <h2 class="text-xl font-extrabold text-ink mt-1">NCR IT Concepts — Live Control Panel</h2>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button onclick="seedDefaultCoursesToFirebase()" id="seedBtn" class="px-3.5 py-2 rounded-lg bg-paper hover:bg-gray-100 border border-gray-300 text-xs font-semibold text-ink">
+            Sync Default 9 Courses to DB
+          </button>
+          <button onclick="adminSignOut()" class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="flex flex-wrap gap-2 mt-5 mb-6">
+        <button onclick="switchAdminTab('courses')" id="admTab-courses" class="adm-tab px-4 py-2 rounded-lg text-xs font-semibold bg-ink text-white">
+          Manage Courses (Live Firestore)
+        </button>
+        <button onclick="switchAdminTab('inquiries')" id="admTab-inquiries" class="adm-tab px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300">
+          Student &amp; Client Inquiries (<span id="inquiryCount">0</span>)
+        </button>
+        <button onclick="switchAdminTab('settings')" id="admTab-settings" class="adm-tab px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300">
+          Site Announcement &amp; Firebase Status
+        </button>
+      </div>
+
+      <!-- Tab 1: Add / Edit / Delete Courses -->
+      <div id="admPanel-courses" class="grid lg:grid-cols-12 gap-6">
+        <form id="courseAdminForm" class="lg:col-span-5 bg-paper p-5 rounded-xl border border-gray-200 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 id="courseFormHeading" class="font-bold text-sm text-ink">Add New Course</h3>
+            <button type="button" onclick="resetCourseAdminForm()" class="text-xs text-cobalt hover:underline">Clear Form</button>
+          </div>
+          <input type="hidden" id="editCourseDocId" value="" />
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-700 mb-1">Course Title *</label>
+            <input type="text" id="admTitle" required placeholder="e.g., Generative AI & LLM Engineering" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Category *</label>
+              <select id="admCat" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs">
+                <option value="ai">Artificial Intelligence</option>
+                <option value="ds">Data Science</option>
+                <option value="cloud">Cloud Computing</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Level *</label>
+              <input type="text" id="admLevel" required placeholder="Beginner to Pro" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Duration *</label>
+              <input type="text" id="admDuration" required placeholder="12 Weeks • Live Labs" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Tools (comma-separated) *</label>
+              <input type="text" id="admStack" required placeholder="Python, LangChain, AWS" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-700 mb-1">Short Description *</label>
+            <textarea id="admDesc" rows="2" required placeholder="Brief summary of the course..." class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-gray-700 mb-1">Syllabus Modules (one per line) *</label>
+            <textarea id="admModules" rows="4" required placeholder="Module 1: Foundations&#10;Module 2: Hands-on Labs&#10;Module 3: Capstone Project" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs font-mono"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-cobalt hover:bg-cobalt-dark text-white text-xs font-semibold">
+            Save Course to Live Database
+          </button>
+          <p id="admCourseStatus" class="text-xs text-emerald-700 font-medium hidden"></p>
+        </form>
+
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-ink">Published Courses (<span id="adminCourseCount">0</span>)</h3>
+            <span class="text-[11px] font-mono text-gray-500">Changes reflect immediately on site</span>
+          </div>
+          <div id="adminCourseList" class="space-y-2.5 max-h-[470px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Live Inquiries from Visitors -->
+      <div id="admPanel-inquiries" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-ink">Submitted Contact &amp; Enrollment Inquiries</h3>
+          <span class="text-xs text-gray-500">Stored in Firestore collection: <code class="font-mono">inquiries</code></span>
+        </div>
+        <div id="adminInquiriesList" class="grid md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Tab 3: Announcement Banner & Security Info -->
+      <div id="admPanel-settings" class="hidden grid md:grid-cols-2 gap-6">
+        <div class="bg-paper p-5 rounded-xl border border-gray-200 space-y-3">
+          <h3 class="font-bold text-sm text-ink">Update Top Announcement Banner</h3>
+          <input type="text" id="admBannerInput" class="w-full px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs" placeholder="NCR IT Concepts — New Batch Starting This Monday" />
+          <button onclick="saveSiteBanner()" class="px-4 py-2 rounded-lg bg-ink text-white text-xs font-semibold">Update Live Banner</button>
+          <p id="bannerStatus" class="text-xs text-emerald-700 hidden">Banner updated live!</p>
+        </div>
+        <div class="bg-paper p-5 rounded-xl border border-gray-200 space-y-2 text-xs text-gray-600">
+          <h3 class="font-bold text-sm text-ink">Security Lock Active</h3>
+          <p>Only <strong class="text-ink">jatindixit2454@gmail.com</strong> is authorized to open this panel or write to Firestore. Any other signed-in email is automatically rejected and signed out.</p>
+          <p class="font-mono text-[11px] text-gray-500 pt-1">Mode: <span id="firebaseModeIndicator">Initializing...</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-ink text-white flex items-center justify-center font-mono font-bold text-sm">
+          NCR
+        </div>
+        <div class="leading-tight">
+          <span class="font-extrabold text-lg tracking-tight text-ink block">ncritconcepts</span>
+          <span class="text-[11px] text-gray-500 font-medium block">Systems &bull; Data &bull; Cloud</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-gray-700">
+        <a href="#about" class="hover:text-cobalt transition-colors">About Us</a>
+        <a href="#services" class="hover:text-cobalt transition-colors">IT Consulting</a>
+        <a href="#courses" class="hover:text-cobalt transition-colors">Courses</a>
+        <a href="#work" class="hover:text-cobalt transition-colors">Deployments</a>
+        <a href="#contact" class="hover:text-cobalt transition-colors">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="#contact" class="hidden sm:inline-block px-4 py-2 rounded-lg bg-cobalt hover:bg-cobalt-dark text-white text-sm font-semibold transition-colors">
+          Talk to Our Team
+        </a>
+        <button id="menuBtn" aria-label="Menu" class="md:hidden p-2 rounded-lg border border-gray-300 text-gray-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileNav" class="hidden md:hidden bg-white border-t border-gray-200 px-4 py-4 space-y-3 text-sm font-semibold">
+      <a href="#about" class="block text-gray-800">About Us</a>
+      <a href="#services" class="block text-gray-800">IT Consulting</a>
+      <a href="#courses" class="block text-gray-800">Courses (AI, Data &amp; Cloud)</a>
+      <a href="#work" class="block text-gray-800">Deployments</a>
+      <a href="#contact" class="block text-cobalt">Talk to Our Team &rarr;</a>
+      <button onclick="openAdminGate()" class="block text-left text-xs font-mono text-gray-500 pt-2 border-t border-gray-100 w-full">Admin Panel (jatindixit2454@gmail.com)</button>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="grid-bg border-b border-gray-200 py-16 sm:py-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid lg:grid-cols-12 gap-12 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-gray-300 text-xs font-semibold text-gray-700">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            Based in Noida &bull; Serving Startups, Colleges &amp; Enterprises across NCR
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.12]">
+            Practical Cloud, AI &amp; Data Engineering — Built and Taught by Practitioners.
+          </h1>
+
+          <p class="text-base sm:text-lg text-gray-600 leading-relaxed max-w-2xl">
+            At <strong>NCR IT Concepts</strong>, we do two things well: we architect reliable cloud infrastructure and AI workflows for growing businesses, and we train students and working engineers in the exact tools used in production.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#courses" class="px-6 py-3 rounded-lg bg-ink hover:bg-gray-800 text-white text-sm font-semibold transition-colors">
+              Browse AI, Data &amp; Cloud Courses
+            </a>
+            <a href="#services" class="px-6 py-3 rounded-lg bg-white hover:bg-gray-50 text-ink border border-gray-300 text-sm font-semibold transition-colors">
+              Enterprise IT Services
+            </a>
+          </div>
+
+          <div class="pt-6 border-t border-gray-200 grid grid-cols-3 gap-6 max-w-md">
+            <div>
+              <span id="heroTrackCount" class="block text-2xl font-extrabold text-ink">9 Tracks</span>
+              <span class="text-xs text-gray-500 font-medium">AI, Data Science &amp; Cloud</span>
+            </div>
+            <div>
+              <span class="block text-2xl font-extrabold text-ink">100% Lab</span>
+              <span class="text-xs text-gray-500 font-medium">No Slide-Only Lectures</span>
+            </div>
+            <div>
+              <span class="block text-2xl font-extrabold text-ink">Delhi NCR</span>
+              <span class="text-xs text-gray-500 font-medium">Offline &amp; Live Online</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Card -->
+        <div class="lg:col-span-5">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-lg p-6 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-4">
+              <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-gray-400 block">Training &amp; Delivery Desk</span>
+                <h2 class="font-bold text-base text-ink">Current Focus Areas</h2>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">Admissions Open</span>
+            </div>
+
+            <div class="space-y-4 text-sm">
+              <div class="p-3.5 rounded-lg bg-paper border border-gray-200">
+                <div class="font-bold text-ink">01. Generative AI &amp; Agentic Systems</div>
+                <p class="text-xs text-gray-600 mt-1">Python, RAG pipelines, Vector Databases, LangGraph &amp; API deployment.</p>
+              </div>
+              <div class="p-3.5 rounded-lg bg-paper border border-gray-200">
+                <div class="font-bold text-ink">02. Applied Data Science &amp; MLOps</div>
+                <p class="text-xs text-gray-600 mt-1">SQL, Pandas, Scikit-Learn, XGBoost, PySpark, Power BI &amp; MLflow.</p>
+              </div>
+              <div class="p-3.5 rounded-lg bg-paper border border-gray-200">
+                <div class="font-bold text-ink">03. AWS Cloud, DevOps &amp; Kubernetes</div>
+                <p class="text-xs text-gray-600 mt-1">VPC, EC2, S3, IAM, Docker, Terraform IaC &amp; CI/CD automation.</p>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between text-xs text-gray-500 border-t border-gray-100">
+              <span>Direct Queries:</span>
+              <a href="mailto:jatindixit2454@gmail.com" class="font-mono font-semibold text-cobalt hover:underline">jatindixit2454@gmail.com</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="py-16 sm:py-20 bg-white border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid md:grid-cols-12 gap-10 items-start">
+        <div class="md:col-span-5">
+          <span class="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">Why We Started</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-2 leading-snug">
+            Bridging the gap between classroom theory and production engineering.
+          </h2>
+        </div>
+        <div class="md:col-span-7 space-y-4 text-gray-600 text-sm sm:text-base leading-relaxed">
+          <p>
+            Most fresh graduates and junior developers know syntax, yet struggle when asked to configure an AWS VPC, debug a failing Docker container, or deploy a machine learning model behind a FastAPI endpoint.
+          </p>
+          <p>
+            <strong>NCR IT Concepts</strong> was built to fix that. Our team actively delivers cloud migrations, custom web applications, and data pipelines for businesses—and brings those exact codebases, architecture diagrams, and troubleshooting workflows directly into our training rooms.
+          </p>
+          <div class="grid sm:grid-cols-2 gap-4 pt-3">
+            <div class="p-4 rounded-lg bg-paper border border-gray-200">
+              <div class="font-bold text-ink text-sm">Code-First Mentorship</div>
+              <p class="text-xs text-gray-600 mt-1">Every learner pushes working projects to GitHub with code reviews from active trainers.</p>
+            </div>
+            <div class="p-4 rounded-lg bg-paper border border-gray-200">
+              <div class="font-bold text-ink text-sm">College &amp; Corporate Bootcamps</div>
+              <p class="text-xs text-gray-600 mt-1">Custom workshops for engineering colleges, BCA/MCA cohorts, and IT teams across Delhi NCR.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IT Services Section -->
+  <section id="services" class="py-16 sm:py-20 border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-2xl mb-12">
+        <span class="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">IT Consulting &amp; Development</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-2">Engineering Services for Startups &amp; Businesses</h2>
+        <p class="text-sm sm:text-base text-gray-600 mt-2">
+          Need help shipping a product, automating operations, or migrating workloads to the cloud? Work directly with our technical team.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-white p-6 rounded-xl border border-gray-200 hover:border-gray-400 transition-colors">
+          <span class="text-xs font-mono text-gray-400">01</span>
+          <h3 class="font-bold text-base text-ink mt-2 mb-2">Cloud Setup &amp; DevOps</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            AWS account architecture, EC2/ECS/EKS setup, Terraform scripts, CI/CD pipelines, and cloud cost optimization.
+          </p>
+          <div class="text-xs font-mono text-gray-500">AWS &bull; Docker &bull; Terraform</div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-gray-200 hover:border-gray-400 transition-colors">
+          <span class="text-xs font-mono text-gray-400">02</span>
+          <h3 class="font-bold text-base text-ink mt-2 mb-2">Custom AI &amp; Chatbots</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            Internal document search (RAG), customer support assistants, and workflow automation built on your business data.
+          </p>
+          <div class="text-xs font-mono text-gray-500">Python &bull; LangChain &bull; APIs</div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-gray-200 hover:border-gray-400 transition-colors">
+          <span class="text-xs font-mono text-gray-400">03</span>
+          <h3 class="font-bold text-base text-ink mt-2 mb-2">Data Pipelines &amp; BI</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            Automated reporting, SQL data warehousing, sales forecasting models, and interactive Power BI dashboards.
+          </p>
+          <div class="text-xs font-mono text-gray-500">SQL &bull; Python &bull; Power BI</div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-gray-200 hover:border-gray-400 transition-colors">
+          <span class="text-xs font-mono text-gray-400">04</span>
+          <h3 class="font-bold text-base text-ink mt-2 mb-2">Web &amp; Backend Systems</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            Clean, fast business websites, custom CRM portals, REST APIs, and database design built to scale.
+          </p>
+          <div class="text-xs font-mono text-gray-500">React &bull; FastAPI &bull; Node.js</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Courses Section -->
+  <section id="courses" class="py-16 sm:py-20 bg-white border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">NCR IT Concepts Academy</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-2">AI, Data Science &amp; Cloud Computing Courses</h2>
+          <p class="text-sm sm:text-base text-gray-600 mt-2 max-w-2xl">
+            Structured, hands-on programs with live labs and capstone projects. Click <strong>Syllabus</strong> on any track to view the module breakdown.
+          </p>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="filterCourses('all')" data-cat="all" class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-ink text-white">
+            All Tracks (<span id="cnt-all">9</span>)
+          </button>
+          <button onclick="filterCourses('ai')" data-cat="ai" class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300 hover:border-ink">
+            Artificial Intelligence (<span id="cnt-ai">3</span>)
+          </button>
+          <button onclick="filterCourses('ds')" data-cat="ds" class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300 hover:border-ink">
+            Data Science (<span id="cnt-ds">3</span>)
+          </button>
+          <button onclick="filterCourses('cloud')" data-cat="cloud" class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300 hover:border-ink">
+            Cloud Computing (<span id="cnt-cloud">3</span>)
+          </button>
+        </div>
+      </div>
+
+      <div id="courseGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+  </section>
+
+  <!-- Recent Deployments & Workshops -->
+  <section id="work" class="py-16 sm:py-20 border-b border-gray-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="mb-10">
+        <span class="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">Track Record</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-ink mt-2">Recent Implementations &amp; Training Cohorts</h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-xl border border-gray-200">
+          <span class="inline-block px-2.5 py-0.5 rounded bg-cobalt-soft text-cobalt text-xs font-semibold mb-3">Cloud Migration</span>
+          <h3 class="font-bold text-base text-ink mb-2">AWS Production Setup for NCR Logistics SaaS</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            Moved a single-server application onto an auto-scaling AWS setup with RDS backups, CloudWatch alerts, and GitHub Actions CI/CD.
+          </p>
+          <div class="text-xs font-mono text-gray-500 pt-3 border-t border-gray-100">Result: Zero downtime during peak dispatch hours</div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-gray-200">
+          <span class="inline-block px-2.5 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-semibold mb-3">Applied AI</span>
+          <h3 class="font-bold text-base text-ink mb-2">Internal Policy &amp; SOP Search Assistant</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            Built a Python + Vector Search knowledge assistant enabling operations staff to query 4,000+ PDF manuals with exact page references.
+          </p>
+          <div class="text-xs font-mono text-gray-500 pt-3 border-t border-gray-100">Result: 70% faster support ticket resolution</div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-gray-200">
+          <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 text-xs font-semibold mb-3">Campus Bootcamp</span>
+          <h3 class="font-bold text-base text-ink mb-2">Python, Cloud &amp; AI Workshop Series (Delhi NCR)</h3>
+          <p class="text-sm text-gray-600 leading-relaxed mb-4">
+            Conducted hands-on technical bootcamps for undergraduate computer science students covering Git, AWS fundamentals, and ML prototypes.
+          </p>
+          <div class="text-xs font-mono text-gray-500 pt-3 border-t border-gray-100">Result: 1,000+ students trained with live labs</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact & Enrollment Section -->
+  <section id="contact" class="py-16 sm:py-24 bg-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid lg:grid-cols-12 gap-12">
+        <div class="lg:col-span-5 space-y-6">
+          <span class="text-xs font-mono uppercase tracking-widest text-cobalt font-semibold">Get In Touch</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink">
+            Ask for a Course Syllabus or Discuss a Project
+          </h2>
+          <p class="text-sm sm:text-base text-gray-600 leading-relaxed">
+            Fill out the form or write to us directly. Inquiries are saved to our live database and can also be sent directly to our official inbox.
+          </p>
+
+          <div class="space-y-4 pt-2 text-sm">
+            <div class="p-4 rounded-xl bg-paper border border-gray-200">
+              <div class="text-xs font-mono uppercase text-gray-500">Official Email</div>
+              <a href="mailto:jatindixit2454@gmail.com" class="font-bold text-base text-cobalt hover:underline mt-0.5 block">
+                jatindixit2454@gmail.com
+              </a>
+            </div>
+
+            <div class="p-4 rounded-xl bg-paper border border-gray-200">
+              <div class="text-xs font-mono uppercase text-gray-500">Location &amp; Mode</div>
+              <div class="font-semibold text-ink mt-0.5">Noida Sector 62 &amp; Delhi NCR</div>
+              <div class="text-xs text-gray-600 mt-0.5">Classroom Workshops &bull; Live Instructor-Led Online</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <form id="inquiryForm" novalidate class="p-6 sm:p-8 rounded-xl bg-paper border border-gray-200 space-y-5">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="userName" class="block text-xs font-bold text-gray-700 mb-1.5">Your Name *</label>
+                <input type="text" id="userName" required placeholder="Enter your full name" class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm focus:outline-none focus:border-cobalt" />
+                <p id="errName" class="text-xs text-red-600 mt-1 hidden">Please enter your name.</p>
+              </div>
+              <div>
+                <label for="userEmail" class="block text-xs font-bold text-gray-700 mb-1.5">Email Address *</label>
+                <input type="email" id="userEmail" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm focus:outline-none focus:border-cobalt" />
+                <p id="errEmail" class="text-xs text-red-600 mt-1 hidden">Please enter a valid email address.</p>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="userPhone" class="block text-xs font-bold text-gray-700 mb-1.5">Phone / WhatsApp *</label>
+                <input type="tel" id="userPhone" required placeholder="+91 98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm focus:outline-none focus:border-cobalt" />
+                <p id="errPhone" class="text-xs text-red-600 mt-1 hidden">Enter a valid 10-digit phone number.</p>
+              </div>
+              <div>
+                <label for="trackSelect" class="block text-xs font-bold text-gray-700 mb-1.5">Program or Service *</label>
+                <select id="trackSelect" class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm focus:outline-none focus:border-cobalt"></select>
+              </div>
+            </div>
+
+            <div>
+              <label for="userMsg" class="block text-xs font-bold text-gray-700 mb-1.5">Message / Requirements *</label>
+              <textarea id="userMsg" rows="3" required placeholder="Mention your background, preferred batch (weekday/weekend), or project scope..." class="w-full px-3.5 py-2.5 rounded-lg bg-white border border-gray-300 text-sm focus:outline-none focus:border-cobalt"></textarea>
+              <p id="errMsg" class="text-xs text-red-600 mt-1 hidden">Please write a short message (at least 10 characters).</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <button type="submit" id="submitInquiryBtn" class="flex-1 py-3 px-5 rounded-lg bg-cobalt hover:bg-cobalt-dark text-white text-sm font-semibold transition-colors">
+                Submit Inquiry
+              </button>
+              <a href="mailto:jatindixit2454@gmail.com?subject=Inquiry%20-%20NCR%20IT%20Concepts" class="py-3 px-5 rounded-lg bg-white hover:bg-gray-50 text-ink border border-gray-300 text-sm font-semibold text-center transition-colors">
+                Open in Email App
+              </a>
+            </div>
+
+            <div id="formFeedback" class="hidden p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-ink text-gray-300 py-10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div>
+        <span class="font-extrabold text-white text-sm">ncritconcepts</span>
+        <span class="mx-2 text-gray-500">|</span>
+        <span>NCR IT Concepts &mdash; Delhi NCR, India</span>
+      </div>
+      <div>
+        Contact: <a href="mailto:jatindixit2454@gmail.com" class="text-white underline">jatindixit2454@gmail.com</a>
+      </div>
+      <div class="flex items-center gap-4 text-gray-400">
+        <span>&copy; 2026 NCR IT Concepts</span>
+        <button onclick="openAdminGate()" class="hover:text-white underline">Admin</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Syllabus Modal -->
+  <div id="syllabusModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50">
+    <div class="bg-white rounded-xl border border-gray-200 max-w-xl w-full p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto relative">
+      <button onclick="closeSyllabus()" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold">
+        &times;
+      </button>
+      <span id="mCategory" class="inline-block px-2.5 py-0.5 rounded bg-cobalt-soft text-cobalt text-xs font-semibold mb-2"></span>
+      <h3 id="mTitle" class="text-xl font-extrabold text-ink"></h3>
+      <p id="mMeta" class="text-xs font-mono text-gray-500 mt-1 mb-4"></p>
+      <p id="mDesc" class="text-sm text-gray-600 leading-relaxed mb-5"></p>
+
+      <div class="border-t border-gray-200 pt-4">
+        <h4 class="text-xs font-mono uppercase tracking-wider text-gray-500 mb-3">Module Breakdown</h4>
+        <ul id="mModules" class="space-y-2.5 text-sm text-gray-800"></ul>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-gray-200 flex justify-end gap-3">
+        <button onclick="closeSyllabus()" class="px-4 py-2 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700">Close</button>
+        <button id="mEnrollBtn" class="px-4 py-2 rounded-lg bg-cobalt hover:bg-cobalt-dark text-white text-xs font-semibold">Select This Course</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Authentication Modal (Restricted strictly to jatindixit2454@gmail.com) -->
+  <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60">
+    <div class="bg-white rounded-xl border border-gray-200 max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
+      <button onclick="closeAdminGate()" aria-label="Close" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold">
+        &times;
+      </button>
+      <span class="inline-block px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-mono font-bold mb-2">RESTRICTED ACCESS</span>
+      <h3 class="text-xl font-extrabold text-ink">NCR IT Concepts Admin Sign In</h3>
+      <p class="text-xs text-gray-600 mt-1 mb-5">
+        Only <strong class="text-ink">jatindixit2454@gmail.com</strong> is permitted to access the live course &amp; inquiry dashboard.
+      </p>
+
+      <!-- Google Sign-In Button -->
+      <button type="button" onclick="signInWithGoogleAdmin()" class="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-gray-50 border border-gray-300 text-ink text-xs font-bold flex items-center justify-center gap-2.5 shadow-2xs transition-colors">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+        Continue with Google (jatindixit2454@gmail.com)
+      </button>
+
+      <div class="relative my-5 text-center">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+        <span class="relative bg-white px-2 text-[11px] font-mono text-gray-400">OR EMAIL &amp; PASSWORD</span>
+      </div>
+
+      <form id="adminEmailLoginForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Admin Email</label>
+          <input type="email" id="adminLoginEmail" value="jatindixit2454@gmail.com" required class="w-full px-3.5 py-2 rounded-lg bg-paper border border-gray-300 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Password</label>
+          <input type="password" id="adminLoginPass" required placeholder="Enter Firebase Admin Password" class="w-full px-3.5 py-2 rounded-lg bg-white border border-gray-300 text-xs" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-ink hover:bg-gray-800 text-white text-xs font-semibold">
+          Sign In as Admin
+        </button>
+      </form>
+
+      <p id="adminAuthError" class="hidden mt-3 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs"></p>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK (v10) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      addDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. PASTE YOUR FIREBASE PROJECT CONFIG BELOW (from Firebase Console -> Web App)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const ALLOWED_ADMIN_EMAIL = "jatindixit2454@gmail.com";
+    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("YOUR_FIREBASE");
+
+    // Default 9 Courses (Used before Firestore sync or as fallback)
+    const defaultCourses = [
+      {
+        id: 'ai-1',
+        cat: 'ai',
+        catName: 'Artificial Intelligence',
+        title: 'Generative AI & LLM Engineering',
+        duration: '12 Weeks • Live Labs',
+        level: 'Intermediate',
+        stack: ['Python', 'LangChain', 'FAISS', 'RAG', 'LoRA'],
+        desc: 'Build production Retrieval-Augmented Generation (RAG) apps, semantic search pipelines, and fine-tuned open-source LLMs.',
+        modules: [
+          'Module 1: Transformer Architecture, Tokenization & Prompt Engineering',
+          'Module 2: Embeddings, Chunking Strategies & Vector Databases (FAISS / Chroma)',
+          'Module 3: Production RAG Pipelines with Reranking & Source Citations',
+          'Module 4: Fine-Tuning LLMs using PEFT / LoRA & QLoRA',
+          'Module 5: Capstone — Enterprise Document Q&A App Deployed on AWS'
+        ]
+      },
+      {
+        id: 'ai-2',
+        cat: 'ai',
+        catName: 'Artificial Intelligence',
+        title: 'Applied Deep Learning & Computer Vision',
+        duration: '14 Weeks • Live Labs',
+        level: 'Intermediate',
+        stack: ['PyTorch', 'OpenCV', 'YOLOv8', 'ONNX', 'FastAPI'],
+        desc: 'Train neural networks, CNNs, and real-time object detection models and serve them via low-latency REST APIs.',
+        modules: [
+          'Module 1: Neural Networks, Backpropagation & PyTorch Fundamentals',
+          'Module 2: Convolutional Neural Networks (CNNs) & Transfer Learning',
+          'Module 3: Object Detection & Segmentation with YOLOv8 & OpenCV',
+          'Module 4: Attention Mechanisms & Vision Transformers (ViT)',
+          'Module 5: Capstone — Real-Time Visual Inspection API with ONNX'
+        ]
+      },
+      {
+        id: 'ai-3',
+        cat: 'ai',
+        catName: 'Artificial Intelligence',
+        title: 'Agentic AI & Autonomous Workflows',
+        duration: '10 Weeks • Live Labs',
+        level: 'Advanced',
+        stack: ['LangGraph', 'MCP', 'Tool Calling', 'Python', 'FastAPI'],
+        desc: 'Design multi-agent workflows capable of tool execution, API integration, memory persistence, and structured outputs.',
+        modules: [
+          'Module 1: Function Calling, Structured Outputs & ReAct Agent Loops',
+          'Module 2: Stateful Multi-Agent Graphs with LangGraph',
+          'Module 3: Connecting External Tools via Model Context Protocol (MCP)',
+          'Module 4: Agent Memory, Evaluation & Safety Guardrails',
+          'Module 5: Capstone — Automated Support & Ticket Triage Agent'
+        ]
+      },
+      {
+        id: 'ds-1',
+        cat: 'ds',
+        catName: 'Data Science',
+        title: 'Full-Stack Data Science & Machine Learning',
+        duration: '16 Weeks • Live Labs',
+        level: 'Beginner to Pro',
+        stack: ['Python', 'Pandas', 'SQL', 'Scikit-Learn', 'XGBoost'],
+        desc: 'Complete data science foundation from Python and SQL analytics to statistical testing and supervised ML models.',
+        modules: [
+          'Module 1: Python, NumPy, Pandas & Advanced SQL Queries',
+          'Module 2: Exploratory Data Analysis, Statistics & Hypothesis Testing',
+          'Module 3: Regression, Classification & Feature Engineering',
+          'Module 4: Ensemble Models (Random Forest, XGBoost, LightGBM)',
+          'Module 5: Capstone — Customer Churn & Credit Risk Prediction Engine'
+        ]
+      },
+      {
+        id: 'ds-2',
+        cat: 'ds',
+        catName: 'Data Science',
+        title: 'Big Data Analytics & Business Intelligence',
+        duration: '12 Weeks • Live Labs',
+        level: 'Intermediate',
+        stack: ['PySpark', 'SQL', 'Power BI', 'dbt', 'Data Modeling'],
+        desc: 'Process large datasets with PySpark, design warehouse schemas, and build decision-ready Power BI dashboards.',
+        modules: [
+          'Module 1: Distributed Data Processing with Apache Spark & PySpark',
+          'Module 2: Star & Snowflake Schema Design and SQL Performance Tuning',
+          'Module 3: Data Transformation Workflows with dbt',
+          'Module 4: Interactive Dashboards & DAX Modeling in Power BI',
+          'Module 5: Capstone — End-to-End Retail Sales Warehouse & BI Suite'
+        ]
+      },
+      {
+        id: 'ds-3',
+        cat: 'ds',
+        catName: 'Data Science',
+        title: 'MLOps & Production Data Pipelines',
+        duration: '10 Weeks • Live Labs',
+        level: 'Intermediate',
+        stack: ['MLflow', 'Airflow', 'Docker', 'FastAPI', 'Git'],
+        desc: 'Take machine learning models out of Jupyter notebooks into automated, versioned, and monitored production pipelines.',
+        modules: [
+          'Module 1: Clean Python Packaging, Git Workflows & Docker Containers',
+          'Module 2: Scheduled ETL & Training Pipelines with Apache Airflow',
+          'Module 3: Experiment Tracking & Model Registry with MLflow',
+          'Module 4: Model Deployment with FastAPI & Automated Testing',
+          'Module 5: Capstone — Automated ML Retraining & Drift Alert Pipeline'
+        ]
+      },
+      {
+        id: 'cloud-1',
+        cat: 'cloud',
+        catName: 'Cloud Computing',
+        title: 'AWS Cloud Solutions Architect & Foundations',
+        duration: '12 Weeks • Live Labs',
+        level: 'Beginner to Pro',
+        stack: ['AWS VPC', 'EC2', 'S3', 'IAM', 'RDS'],
+        desc: 'Design secure, highly available, and cost-effective architectures on AWS aligned with Solutions Architect standards.',
+        modules: [
+          'Module 1: AWS Global Infrastructure, IAM Policies & Security Best Practices',
+          'Module 2: VPC Networking, Subnets, Route Tables, NAT & Load Balancers',
+          'Module 3: Compute & Storage — EC2, Auto Scaling, S3, EBS & EFS',
+          'Module 4: Managed Databases — RDS Multi-AZ, Aurora & DynamoDB',
+          'Module 5: Capstone — Fault-Tolerant Multi-Tier Web Architecture on AWS'
+        ]
+      },
+      {
+        id: 'cloud-2',
+        cat: 'cloud',
+        catName: 'Cloud Computing',
+        title: 'Multi-Cloud DevOps & Kubernetes Engineering',
+        duration: '14 Weeks • Live Labs',
+        level: 'Intermediate',
+        stack: ['Docker', 'Kubernetes', 'Terraform', 'GitHub Actions', 'Linux'],
+        desc: 'Automate infrastructure with Terraform and deploy containerized applications on Kubernetes clusters.',
+        modules: [
+          'Module 1: Linux Administration, Networking & Multi-Stage Docker Builds',
+          'Module 2: Kubernetes Core — Pods, Services, Deployments & Ingress',
+          'Module 3: Infrastructure as Code (IaC) using Terraform',
+          'Module 4: CI/CD Automation with GitHub Actions & Helm Charts',
+          'Module 5: Capstone — Automated Microservices Deployment on AWS EKS'
+        ]
+      },
+      {
+        id: 'cloud-3',
+        cat: 'cloud',
+        catName: 'Cloud Computing',
+        title: 'Cloud Security, Serverless & FinOps',
+        duration: '10 Weeks • Live Labs',
+        level: 'Intermediate',
+        stack: ['AWS Lambda', 'API Gateway', 'KMS', 'CloudWatch', 'IAM'],
+        desc: 'Build event-driven serverless backends while enforcing cloud encryption, access governance, and billing controls.',
+        modules: [
+          'Module 1: Event-Driven Serverless Apps with AWS Lambda & API Gateway',
+          'Module 2: Queues & Messaging with SQS, SNS & EventBridge',
+          'Module 3: Data Encryption with KMS, Secrets Manager & CloudTrail Auditing',
+          'Module 4: Cloud FinOps — Cost Explorer, Budgets & Resource Right-Sizing',
+          'Module 5: Capstone — Serverless Order Processing & Audit System'
+        ]
+      }
+    ];
+
+    let liveCourses = [...defaultCourses];
+    let currentFilter = 'all';
+    let auth = null;
+    let db = null;
+    let unsubInquiries = null;
+
+    const catLabels = {
+      ai: 'Artificial Intelligence',
+      ds: 'Data Science',
+      cloud: 'Cloud Computing'
+    };
+
+    // Initialize Firebase if config has been pasted
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      document.getElementById('firebaseModeIndicator').textContent = "Connected to Live Firebase Project (" + firebaseConfig.projectId + ")";
+
+      // Real-time listener on 'courses' collection
+      onSnapshot(collection(db, "courses"), (snapshot) => {
+        if (!snapshot.empty) {
+          liveCourses = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        } else {
+          liveCourses = [...defaultCourses];
+        }
+        refreshUI();
+      });
+
+      // Real-time listener on site announcement banner
+      onSnapshot(doc(db, "site_settings", "banner"), (snap) => {
+        if (snap.exists() && snap.data().text) {
+          document.getElementById('topBannerText').innerHTML = `<span class="text-amber-400 font-semibold">NCR IT Concepts</span> &mdash; ${snap.data().text}`;
+          document.getElementById('admBannerInput').value = snap.data().text;
+        }
+      });
+
+      // Strict Auth State Listener: Only jatindixit2454@gmail.com allowed
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          if (user.email && user.email.toLowerCase() === ALLOWED_ADMIN_EMAIL) {
+            activateAdminSession(user.email);
+          } else {
+            await signOut(auth);
+            showAuthError(`Access Denied: ${user.email} is not authorized. Only ${ALLOWED_ADMIN_EMAIL} has admin access.`);
+          }
+        } else {
+          deactivateAdminSession();
+        }
+      });
+    } else {
+      document.getElementById('firebaseModeIndicator').textContent = "Awaiting Firebase Config Keys in index.html";
+      refreshUI();
+    }
+
+    function activateAdminSession(email) {
+      document.getElementById('adminLoginModal').classList.add('hidden');
+      document.getElementById('adminLoginModal').classList.remove('flex');
+      document.getElementById('adminWorkspace').classList.remove('hidden');
+      document.getElementById('adminEmailLabel').textContent = email;
+      document.getElementById('adminNavTrigger').textContent = 'Admin Active';
+
+      // Subscribe to live student/client inquiries
+      if (db && !unsubInquiries) {
+        const q = query(collection(db, "inquiries"), orderBy("createdAt", "desc"));
+        unsubInquiries = onSnapshot(q, (snap) => {
+          const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          document.getElementById('inquiryCount').textContent = items.length;
+          renderAdminInquiries(items);
+        });
+      }
+      renderAdminCoursesList();
+    }
+
+    function deactivateAdminSession() {
+      document.getElementById('adminWorkspace').classList.add('hidden');
+      document.getElementById('adminNavTrigger').textContent = 'Admin Login';
+      if (unsubInquiries) {
+        unsubInquiries();
+        unsubInquiries = null;
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('adminAuthError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    // Window-exposed functions for inline HTML handlers
+    window.openAdminGate = function() {
+      document.getElementById('adminAuthError').classList.add('hidden');
+      const modal = document.getElementById('adminLoginModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeAdminGate = function() {
+      const modal = document.getElementById('adminLoginModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.signInWithGoogleAdmin = async function() {
+      if (!isFirebaseConfigured) {
+        showAuthError("Please paste your Firebase project config keys in index.html first.");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ login_hint: ALLOWED_ADMIN_EMAIL });
+        const result = await signInWithPopup(auth, provider);
+        if (result.user.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL) {
+          await signOut(auth);
+          showAuthError(`Access Denied: Only ${ALLOWED_ADMIN_EMAIL} can sign in.`);
+        }
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    };
+
+    document.getElementById('adminEmailLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('adminLoginEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('adminLoginPass').value;
+      if (email !== ALLOWED_ADMIN_EMAIL) {
+        showAuthError(`Access Denied: Only ${ALLOWED_ADMIN_EMAIL} is allowed.`);
+        return;
+      }
+      if (!isFirebaseConfigured) {
+        showAuthError("Please paste your Firebase project config keys in index.html first.");
+        return;
+      }
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        showAuthError("Login failed: " + err.message);
+      }
+    });
+
+    window.adminSignOut = async function() {
+      if (auth) await signOut(auth);
+      deactivateAdminSession();
+    };
+
+    window.switchAdminTab = function(tab) {
+      ['courses', 'inquiries', 'settings'].forEach(t => {
+        document.getElementById('admPanel-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('admTab-' + t);
+        if (t === tab) {
+          btn.className = 'adm-tab px-4 py-2 rounded-lg text-xs font-semibold bg-ink text-white';
+        } else {
+          btn.className = 'adm-tab px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300';
+        }
+      });
+    };
+
+    // Seed Default 9 Courses into Firestore
+    window.seedDefaultCoursesToFirebase = async function() {
+      if (!db || !auth.currentUser || auth.currentUser.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL) return;
+      const btn = document.getElementById('seedBtn');
+      btn.textContent = "Syncing...";
+      for (const c of defaultCourses) {
+        await setDoc(doc(db, "courses", c.id), c);
+      }
+      btn.textContent = "Synced 9 Courses!";
+      setTimeout(() => { btn.textContent = "Sync Default 9 Courses to DB"; }, 2500);
+    };
+
+    // Save / Update Course in Firestore
+    document.getElementById('courseAdminForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!db || !auth.currentUser || auth.currentUser.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL) return;
+
+      const existingId = document.getElementById('editCourseDocId').value;
+      const cat = document.getElementById('admCat').value;
+      const courseObj = {
+        cat,
+        catName: catLabels[cat],
+        title: document.getElementById('admTitle').value.trim(),
+        level: document.getElementById('admLevel').value.trim(),
+        duration: document.getElementById('admDuration').value.trim(),
+        stack: document.getElementById('admStack').value.split(',').map(s => s.trim()).filter(Boolean),
+        desc: document.getElementById('admDesc').value.trim(),
+        modules: document.getElementById('admModules').value.split('\n').map(m => m.trim()).filter(Boolean),
+        updatedAt: serverTimestamp()
+      };
+
+      const docId = existingId || ('course-' + Date.now());
+      await setDoc(doc(db, "courses", docId), { id: docId, ...courseObj });
+
+      const status = document.getElementById('admCourseStatus');
+      status.textContent = existingId ? "Course updated in live database!" : "New course published live!";
+      status.classList.remove('hidden');
+      setTimeout(() => status.classList.add('hidden'), 3000);
+      resetCourseAdminForm();
+    });
+
+    window.editAdminCourse = function(id) {
+      const c = liveCourses.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('editCourseDocId').value = c.id;
+      document.getElementById('courseFormHeading').textContent = "Edit Course";
+      document.getElementById('admTitle').value = c.title;
+      document.getElementById('admCat').value = c.cat;
+      document.getElementById('admLevel').value = c.level;
+      document.getElementById('admDuration').value = c.duration;
+      document.getElementById('admStack').value = (c.stack || []).join(', ');
+      document.getElementById('admDesc').value = c.desc;
+      document.getElementById('admModules').value = (c.modules || []).join('\n');
+    };
+
+    window.deleteAdminCourse = async function(id) {
+      if (!db || !auth.currentUser || auth.currentUser.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL) return;
+      if (!confirm("Delete this course from the live website?")) return;
+      await deleteDoc(doc(db, "courses", id));
+    };
+
+    window.resetCourseAdminForm = function() {
+      document.getElementById('courseAdminForm').reset();
+      document.getElementById('editCourseDocId').value = '';
+      document.getElementById('courseFormHeading').textContent = "Add New Course";
+    };
+
+    window.saveSiteBanner = async function() {
+      if (!db || !auth.currentUser || auth.currentUser.email.toLowerCase() !== ALLOWED_ADMIN_EMAIL) return;
+      const text = document.getElementById('admBannerInput').value.trim();
+      if (!text) return;
+      await setDoc(doc(db, "site_settings", "banner"), { text, updatedBy: ALLOWED_ADMIN_EMAIL });
+      const st = document.getElementById('bannerStatus');
+      st.classList.remove('hidden');
+      setTimeout(() => st.classList.add('hidden'), 2500);
+    };
+
+    function renderAdminCoursesList() {
+      document.getElementById('adminCourseCount').textContent = liveCourses.length;
+      const list = document.getElementById('adminCourseList');
+      list.innerHTML = liveCourses.map(c => `
+        <div class="p-3.5 rounded-lg bg-paper border border-gray-200 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-mono uppercase text-cobalt font-bold">${c.catName}</span>
+            <div class="font-bold text-xs text-ink">${c.title}</div>
+            <div class="text-[11px] text-gray-500">${c.duration} &bull; ${c.level}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="editAdminCourse('${c.id}')" class="px-2.5 py-1 rounded bg-white border border-gray-300 text-[11px] font-semibold hover:border-ink">Edit</button>
+            <button onclick="deleteAdminCourse('${c.id}')" class="px-2.5 py-1 rounded bg-red-50 border border-red-200 text-red-700 text-[11px] font-semibold hover:bg-red-100">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminInquiries(items) {
+      const wrap = document.getElementById('adminInquiriesList');
+      if (!items.length) {
+        wrap.innerHTML = `<p class="text-xs text-gray-500 col-span-2">No inquiries submitted yet.</p>`;
+        return;
+      }
+      wrap.innerHTML = items.map(item => `
+        <div class="p-4 rounded-xl bg-paper border border-gray-200 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-ink text-sm">${item.name}</span>
+            <span class="px-2 py-0.5 rounded bg-cobalt-soft text-cobalt font-semibold text-[11px]">${item.track}</span>
+          </div>
+          <div class="font-mono text-gray-600">${item.email} &bull; ${item.phone}</div>
+          <p class="text-gray-700 pt-1">${item.message}</p>
+        </div>
+      `).join('');
+    }
+
+    function refreshUI() {
+      document.getElementById('heroTrackCount').textContent = `${liveCourses.length} Tracks`;
+      document.getElementById('cnt-all').textContent = liveCourses.length;
+      document.getElementById('cnt-ai').textContent = liveCourses.filter(c => c.cat === 'ai').length;
+      document.getElementById('cnt-ds').textContent = liveCourses.filter(c => c.cat === 'ds').length;
+      document.getElementById('cnt-cloud').textContent = liveCourses.filter(c => c.cat === 'cloud').length;
+      renderCourses(currentFilter);
+      populateTrackDropdown();
+      renderAdminCoursesList();
+    }
+
+    function populateTrackDropdown() {
+      const select = document.getElementById('trackSelect');
+      const groups = { ai: [], ds: [], cloud: [] };
+      liveCourses.forEach(c => { if (groups[c.cat]) groups[c.cat].push(c); });
+
+      select.innerHTML = `
+        <optgroup label="Artificial Intelligence Courses">
+          ${groups.ai.map(c => `<option value="${c.title}">${c.title}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Data Science Courses">
+          ${groups.ds.map(c => `<option value="${c.title}">${c.title}</option>`).join('')}
+        </optgroup>
+        <optgroup label="Cloud Computing Courses">
+          ${groups.cloud.map(c => `<option value="${c.title}">${c.title}</option>`).join('')}
+        </optgroup>
+        <optgroup label="IT Services & Partnerships">
+          <option value="Enterprise Cloud / AI Project Consulting">Enterprise Cloud / AI Project Consulting</option>
+          <option value="College / Corporate Training Workshop">College / Corporate Training Workshop</option>
+        </optgroup>
+      `;
+    }
+
+    window.renderCourses = function(cat = 'all') {
+      currentFilter = cat;
+      const container = document.getElementById('courseGrid');
+      const items = cat === 'all' ? liveCourses : liveCourses.filter(c => c.cat === cat);
+      container.innerHTML = items.map(c => `
+        <div class="bg-paper rounded-xl border border-gray-200 p-6 flex flex-col justify-between hover:border-gray-400 transition-colors">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-0.5 rounded bg-white border border-gray-200 text-[11px] font-semibold text-cobalt">
+                ${c.catName}
+              </span>
+              <span class="text-xs font-mono text-gray-500">${c.level}</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-ink mb-1.5">${c.title}</h3>
+            <div class="text-xs font-mono text-gray-500 mb-3">${c.duration}</div>
+            <p class="text-sm text-gray-600 leading-relaxed mb-4">${c.desc}</p>
+            <div class="flex flex-wrap gap-1.5 mb-6">
+              ${(c.stack || []).map(s => `<span class="px-2 py-0.5 rounded bg-white border border-gray-200 text-[11px] font-mono text-gray-700">${s}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-gray-200 flex items-center gap-2.5">
+            <button onclick="openSyllabus('${c.id}')" class="flex-1 py-2 px-3 rounded-lg bg-white hover:bg-gray-100 border border-gray-300 text-xs font-semibold text-ink transition-colors">
+              Syllabus
+            </button>
+            <button onclick="selectTrack('${c.title.replace(/'/g, "\'")}')" class="flex-1 py-2 px-3 rounded-lg bg-ink hover:bg-gray-800 text-white text-xs font-semibold transition-colors">
+              Enroll / Ask
+            </button>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    window.filterCourses = function(cat) {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-ink text-white';
+        } else {
+          btn.className = 'cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-paper text-gray-700 border border-gray-300 hover:border-ink';
+        }
+      });
+      renderCourses(cat);
+    };
+
+    window.openSyllabus = function(id) {
+      const c = liveCourses.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('mCategory').textContent = c.catName;
+      document.getElementById('mTitle').textContent = c.title;
+      document.getElementById('mMeta').textContent = `${c.duration}  •  ${c.level}`;
+      document.getElementById('mDesc').textContent = c.desc;
+      document.getElementById('mModules').innerHTML = (c.modules || []).map(m => `
+        <li class="flex items-start gap-2.5">
+          <span class="text-cobalt font-bold mt-0.5">&rarr;</span>
+          <span>${m}</span>
+        </li>
+      `).join('');
+      document.getElementById('mEnrollBtn').onclick = () => selectTrack(c.title);
+      const modal = document.getElementById('syllabusModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeSyllabus = function() {
+      const modal = document.getElementById('syllabusModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.selectTrack = function(title) {
+      const select = document.getElementById('trackSelect');
+      for (let i = 0; i < select.options.length; i++) {
+        if (select.options[i].value.toLowerCase().includes(title.toLowerCase().slice(0, 16))) {
+          select.selectedIndex = i;
+          break;
+        }
+      }
+      closeSyllabus();
+      document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('userName').focus();
+    };
+
+    // Mobile Nav Toggle
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      document.getElementById('mobileNav').classList.toggle('hidden');
+    });
+
+    // Visitor Inquiry Form -> Saves to Firestore 'inquiries' + prepares email to jatindixit2454@gmail.com
+    document.getElementById('inquiryForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const name = document.getElementById('userName').value.trim();
+      const email = document.getElementById('userEmail').value.trim();
+      const phone = document.getElementById('userPhone').value.trim();
+      const track = document.getElementById('trackSelect').value;
+      const msg = document.getElementById('userMsg').value.trim();
+
+      let ok = true;
+      const check = (id, cond) => {
+        document.getElementById(id).classList.toggle('hidden', cond);
+        if (!cond) ok = false;
+      };
+
+      check('errName', name.length >= 2);
+      check('errEmail', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+      check('errPhone', phone.replace(/\D/g, '').length >= 10);
+      check('errMsg', msg.length >= 10);
+
+      if (!ok) return;
+
+      if (db) {
+        try {
+          await addDoc(collection(db, "inquiries"), {
+            name,
+            email,
+            phone,
+            track,
+            message: msg,
+            createdAt: serverTimestamp()
+          });
+        } catch (err) {
+          console.error("Firestore save error:", err);
+        }
+      }
+
+      const subject = encodeURIComponent(`NCR IT Concepts Inquiry: ${track} (${name})`);
+      const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nPhone: ${phone}\nTrack / Service: ${track}\n\nMessage:\n${msg}`);
+      const mailtoLink = `mailto:jatindixit2454@gmail.com?subject=${subject}&body=${body}`;
+
+      const feedback = document.getElementById('formFeedback');
+      feedback.innerHTML = `
+        <strong>Thank you, ${name}.</strong> Your inquiry for <strong>${track}</strong> has been recorded.
+        <a href="${mailtoLink}" class="underline font-bold text-cobalt ml-1">Also send via Email to jatindixit2454@gmail.com &rarr;</a>
+      `;
+      feedback.classList.remove('hidden');
+      this.reset();
+    });
+
+    // Initial Render
+    refreshUI();
+  </script>
+</body>
+</html>
